@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suç Dinamikleri Simülasyonu & UNODC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+:root {
+    --bg-main: #0a0a0f;
+    --bg-panel: rgba(18, 18, 28, 0.75);
+    --border-color: rgba(139, 92, 246, 0.2);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --accent-cyan: #00f0ff;
+    --accent-purple: #a855f7;
+    --accent-pink: #ec4899;
+    --accent-red: #ff3366;
+    --accent-green: #00ff9d;
+    --panel-radius: 12px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background-color: var(--bg-main); color: var(--text-primary);
+    font-family: 'Inter', sans-serif; min-height: 100vh; overflow-x: hidden;
+    background-image: radial-gradient(circle at 10% 20%, rgba(139,92,246,0.1), transparent 30%), radial-gradient(circle at 90% 80%, rgba(6,182,212,0.1), transparent 30%);
+}
+h1,h2,h3,h4,h5 { font-family: 'Outfit', sans-serif; }
+.app-container { display: flex; flex-direction: column; height: 100vh; padding: 15px; gap: 15px; }
+.app-header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg-panel); backdrop-filter: blur(16px);
+    border: 1px solid var(--border-color); padding: 15px 25px;
+    border-radius: var(--panel-radius);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.header-title { display: flex; align-items: center; gap: 30px; }
+.header-title h1 {
+    font-size: 1.4rem; font-weight: 800; letter-spacing: 0.5px;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.tabs { display: flex; background: rgba(0,0,0,0.4); border-radius: 8px; padding: 4px; border: 1px solid rgba(255,255,255,0.05); }
+.tab-btn {
+    background: transparent; border: none; color: var(--text-secondary);
+    padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    transition: var(--transition); display: flex; align-items: center; gap: 8px; font-family: 'Outfit', sans-serif;
+}
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.active { background: rgba(139,92,246,0.2); color: var(--accent-cyan); box-shadow: 0 0 15px rgba(6,182,212,0.2); border: 1px solid rgba(6,182,212,0.3); }
+.header-controls button {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-primary); padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    font-weight: 600; transition: var(--transition); font-family: 'Outfit', sans-serif;
+}
+.header-controls button:hover { background: rgba(255,255,255,0.1); border-color: var(--accent-cyan); }
+.app-main { display: flex; flex: 1; gap: 15px; min-height: 0; }
+.sidebar {
+    background: var(--bg-panel); backdrop-filter: blur(16px);
+    border: 1px solid var(--border-color); border-radius: var(--panel-radius); padding: 20px;
+    display: flex; flex-direction: column; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--accent-purple); border-radius: 2px; }
+.sidebar h2 { font-size: 1.1rem; margin-bottom: 5px; color: var(--text-primary); }
+.sidebar-desc { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.4; }
+.control-group { margin-bottom: 15px; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.03); }
+.control-group h3 { font-size: 0.75rem; color: var(--accent-purple); margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
+.slider-container { margin-bottom: 12px; }
+.slider-container:last-child { margin-bottom: 0; }
+.slider-container label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 8px; color: var(--text-secondary); }
+.slider-container label span { font-weight: bold; color: var(--accent-cyan); font-family: 'Outfit', sans-serif; }
+input[type="range"] { width: 100%; -webkit-appearance: none; background: transparent; }
+input[type="range"]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+input[type="range"]::-webkit-slider-thumb { height: 14px; width: 14px; border-radius: 50%; background: var(--accent-cyan); cursor: pointer; -webkit-appearance: none; margin-top: -5px; transition: var(--transition); box-shadow: 0 0 10px var(--accent-cyan); }
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.3); background: #fff; }
+.btn-action {
+    background: linear-gradient(45deg, rgba(139,92,246,0.2), rgba(6,182,212,0.2));
+    border: 1px solid var(--accent-purple); color: var(--text-primary);
+    padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    transition: var(--transition); margin-top: auto; font-family: 'Outfit', sans-serif;
+}
+.btn-action:hover { background: linear-gradient(45deg, var(--accent-purple), var(--accent-cyan)); border-color: transparent; box-shadow: 0 0 20px rgba(139,92,246,0.4); }
+.dashboard { flex: 1; display: flex; flex-direction: column; gap: 15px; min-height: 0; }
+.stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; }
+.stat-card {
+    background: var(--bg-panel); backdrop-filter: blur(16px); border: 1px solid var(--border-color);
+    border-radius: var(--panel-radius); padding: 15px 20px; display: flex; flex-direction: column; position: relative; overflow: hidden;
+}
+.stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: var(--accent-cyan); box-shadow: 0 0 10px var(--accent-cyan); }
+.stat-card:nth-child(2):before { background: var(--accent-purple); box-shadow: 0 0 10px var(--accent-purple); }
+.stat-card:nth-child(3):before { background: var(--accent-red); box-shadow: 0 0 10px var(--accent-red); }
+.stat-card:nth-child(4):before { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
+.stat-card:nth-child(5):before { background: var(--accent-pink); box-shadow: 0 0 10px var(--accent-pink); }
+.stat-card h4 { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { font-size: 1.8rem; font-weight: 800; color: var(--text-primary); font-family: 'Outfit', sans-serif; }
+.stat-trend { font-size: 0.8rem; margin-top: auto; padding-top: 5px; }
+.trend-up { color: var(--accent-red); }
+.trend-down { color: var(--accent-green); }
+.charts-row { display: flex; flex: 1; gap: 15px; min-height: 0; }
+.panel { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: var(--panel-radius); padding: 20px; display: flex; flex-direction: column; flex: 1; }
+.panel h3 { font-size: 0.9rem; margin-bottom: 15px; color: var(--text-primary); letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+.canvas-wrapper { flex: 1; position: relative; min-height: 0; }
+canvas { width: 100% !important; height: 100% !important; }
+.modern-select {
+    width: 100%; padding: 12px; border-radius: 8px; background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(139,92,246,0.3); color: var(--accent-cyan); outline: none;
+    font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 600;
+}
+.modern-select:focus { border-color: var(--accent-cyan); box-shadow: 0 0 10px rgba(6,182,212,0.2); }
+.modern-select option { background: var(--bg-main); color: var(--text-primary); }
+.country-details { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); }
+.detail-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; }
+.detail-row:last-child { border-bottom: none; padding-bottom: 0; }
+.detail-row span { color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+.detail-row strong { font-size: 1.2rem; font-family: 'Outfit', sans-serif; }
+.text-neon-red { color: var(--accent-red); }
+.text-neon-green { color: var(--accent-green); }
+.text-neon-cyan { color: var(--accent-cyan); }
+@media (max-width: 1200px) {
+    .app-main { flex-direction: column; }
+    .sidebar { width: 100% !important; max-height: 450px; }
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .charts-row { flex-direction: column; }
+}
+@media (max-width: 768px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .header-title { flex-direction: column; align-items: flex-start; gap: 15px; }
+}
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <header class="app-header">
+        <div class="header-title">
+            <h1><i class="fa-solid fa-satellite-dish"></i> Kriminoloji Analiz Ağı</h1>
+            <div class="tabs">
+                <button id="tab-local" class="tab-btn active"><i class="fa-solid fa-flag"></i> Yerel Projeksiyon</button>
+                <button id="tab-global" class="tab-btn"><i class="fa-solid fa-globe"></i> Küresel Analiz (UNODC)</button>
+            </div>
+        </div>
+        <div class="header-controls">
+            <button id="toggleFullscreen"><i class="fa-solid fa-expand"></i> Tam Ekran</button>
+        </div>
+    </header>
+
+    <!-- YEREL SİMÜLASYON -->
+    <main class="app-main" id="view-local">
+        <aside class="sidebar" style="width:320px;">
+            <h2><i class="fa-solid fa-sliders"></i> Bağımsız Değişkenler</h2>
+            <p class="sidebar-desc">Simülasyon yılı (2027 ve sonrası) için parametreleri ayarlayarak sonuçları gözlemleyin.</p>
+            <div class="control-group">
+                <h3>Ekonomik Veriler</h3>
+                <div class="slider-container">
+                    <label for="unemployment">İşsizlik Oranı: <span id="unemployment-val">8.1</span>%</label>
+                    <input type="range" id="unemployment" min="5" max="25" step="0.1" value="8.1">
+                </div>
+                <div class="slider-container">
+                    <label for="inflation">Enflasyon (TÜFE): <span id="inflation-val">32.4</span>%</label>
+                    <input type="range" id="inflation" min="5" max="100" step="0.1" value="32.4">
+                </div>
+                <div class="slider-container">
+                    <label for="gini">Gini Katsayısı: <span id="gini-val">0.410</span></label>
+                    <input type="range" id="gini" min="0.300" max="0.500" step="0.001" value="0.410">
+                </div>
+            </div>
+            <div class="control-group">
+                <h3>Adalet ve İnfaz Verileri</h3>
+                <div class="slider-container">
+                    <label for="catchRate">Yakalanma Olasılığı: <span id="catchRate-val">98.3</span>%</label>
+                    <input type="range" id="catchRate" min="85" max="100" step="0.1" value="98.3">
+                </div>
+                <div class="slider-container">
+                    <label for="sentenceDuration">Ort. Fiili Ceza: <span id="sentenceDuration-val">1.8</span> Yıl</label>
+                    <input type="range" id="sentenceDuration" min="1.0" max="5.0" step="0.1" value="1.8">
+                </div>
+            </div>
+            <div class="control-group">
+                <h3>Sosyal Yatırım</h3>
+                <div class="slider-container">
+                    <label for="eduBudget">Eğitim Bütçesi (% GSYH): <span id="eduBudget-val">3.5</span>%</label>
+                    <input type="range" id="eduBudget" min="2.0" max="6.0" step="0.1" value="3.5">
+                </div>
+            </div>
+            <button id="runSimulationBtn" class="btn-action" style="width:100%;font-size:1rem;"><i class="fa-solid fa-forward-step"></i> Simülasyonu İlerlet</button>
+            <button id="exportCsvBtn" class="btn-action" style="width:100%;font-size:1rem;margin-top:10px;background:linear-gradient(45deg, rgba(0,255,157,0.15), rgba(6,182,212,0.15));border-color:var(--accent-green);"><i class="fa-solid fa-file-csv"></i> Verileri Disa Aktar (CSV)</button>
+        </aside>
+        <section class="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card"><h4>Toplam Suç Sayısı</h4><div class="stat-value" id="outCrimeCount">3.422</div><div class="stat-trend" id="trendCrimeCount">-</div></div>
+                <div class="stat-card"><h4>Tekrar Suç İşleme</h4><div class="stat-value" id="outRecidivism">%33.1</div><div class="stat-trend" id="trendRecidivism">-</div></div>
+                <div class="stat-card"><h4>Cezaevi Mevcudu</h4><div class="stat-value" id="outPrisonPop">362.422</div><div class="stat-trend" id="trendPrisonPop">-</div></div>
+                <div class="stat-card"><h4>Denetimli Serbestlik</h4><div class="stat-value" id="outParole">615.000</div><div class="stat-trend" id="trendParole">-</div></div>
+                <div class="stat-card"><h4>Rehabilitasyon</h4><div class="stat-value" id="outRehab">118.000</div><div class="stat-trend" id="trendRehab">-</div></div>
+            </div>
+            <div class="charts-row">
+                <div class="panel"><h3><i class="fa-solid fa-chart-area"></i> Tarihsel ve Simülasyon: Suç Sayısı</h3><div class="canvas-wrapper"><canvas id="crimeChart"></canvas></div></div>
+                <div class="panel"><h3><i class="fa-solid fa-chart-line"></i> Tarihsel ve Simülasyon: Cezaevi Mevcudu</h3><div class="canvas-wrapper"><canvas id="prisonChart"></canvas></div></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- KÜRESEL ANALİZ -->
+    <main class="app-main" id="view-global" style="display:none;">
+        <aside class="sidebar" style="width:380px;">
+            <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Ülke İncelemesi</h2>
+            <p class="sidebar-desc">Listeden bir ülke seçerek küresel suç ve ekonomi istatistiklerini görüntüleyin.</p>
+            <div class="control-group">
+                <h3>Odak Ülke</h3>
+                <select id="countrySelect" class="modern-select">
+                    <option value="none">Küresel Görünüm (Seçim Yok)</option>
+                </select>
+            </div>
+            <div id="countryDetails" class="country-details" style="display:none;">
+                <div class="detail-row"><span><i class="fa-solid fa-skull text-neon-red"></i> Cinayet (100b kişide)</span><strong id="detHomicideRate">-</strong></div>
+                <div class="detail-row"><span><i class="fa-solid fa-sack-dollar text-neon-green"></i> Milli Gelir (GDP)</span><strong id="detGdp">-</strong></div>
+                <div class="detail-row"><span><i class="fa-solid fa-users text-neon-cyan"></i> İşsizlik Oranı</span><strong id="detUnemployment">-</strong></div>
+                <div class="detail-row" style="border:none;"><span style="color:var(--text-secondary);">Veri Yılı: <span id="detYear" style="color:var(--text-primary);">-</span></span></div>
+            </div>
+            <div id="genderPanel" class="panel" style="margin-top:15px;padding:15px;display:none;">
+                <h3 style="font-size:0.85rem;margin-bottom:10px;"><i class="fa-solid fa-venus-mars"></i> Kurbanların Cinsiyet Dağılımı</h3>
+                <div class="canvas-wrapper" style="height:180px;"><canvas id="victimChart"></canvas></div>
+                <p style="font-size:0.75rem;color:var(--text-secondary);text-align:center;margin-top:10px;">Veriler seçilen ülkenin UNODC kayıtlarına dayanmaktadır.</p>
+            </div>
+        </aside>
+        <section class="dashboard">
+            <div class="panel" style="flex:1.5;padding:20px;">
+                <h3><i class="fa-solid fa-chart-bar"></i> En Yüksek Cinayet Oranına Sahip Ülkeler (100.000 Kişide)</h3>
+                <div class="canvas-wrapper"><canvas id="topCountriesChart"></canvas></div>
+            </div>
+            <div class="panel" style="flex:1;">
+                <h3><i class="fa-solid fa-diagram-project"></i> Analiz: Gelir (GDP) vs Cinayet Oranı</h3>
+                <div class="canvas-wrapper"><canvas id="scatterChart"></canvas></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+// ===================== VERİ =====================
+const globalData = [
+    {"countryCode":"AFE","countryName":"Africa Eastern and Southern","homicideRate":12.4,"homicideYear":"2023","homicideFemale":4.4,"homicideMale":20.6,"unemployment":7.53923442390472,"gdpPerCapita":1615.39635562849},
+    {"countryCode":"AFW","countryName":"Africa Western and Central","homicideRate":11.9,"homicideYear":"2023","homicideFemale":null,"homicideMale":null,"unemployment":3.19055229252225,"gdpPerCapita":1411.33702938476},
+    {"countryCode":"ALB","countryName":"Albania","homicideRate":1.38708340817063,"homicideYear":"2023","homicideFemale":0.844148695385778,"homicideMale":1.94230002132933,"unemployment":10.926,"gdpPerCapita":11377.7757431099},
+    {"countryCode":"DZA","countryName":"Algeria","homicideRate":1.16107238811947,"homicideYear":"2023","homicideFemale":0.46429392865602,"homicideMale":1.83020811143564,"unemployment":11.633,"gdpPerCapita":5752.99076651465},
+    {"countryCode":"ATG","countryName":"Antigua and Barbuda","homicideRate":10.7163332993983,"homicideYear":"2023","homicideFemale":2.04467617441088,"homicideMale":20.2666186272744,"unemployment":null,"gdpPerCapita":23542.4526945578},
+    {"countryCode":"ARG","countryName":"Argentina","homicideRate":4.49291137824536,"homicideYear":"2023","homicideFemale":1.57793220832724,"homicideMale":7.45232179098941,"unemployment":7.145,"gdpPerCapita":13969.7836603737},
+    {"countryCode":"ARM","countryName":"Armenia","homicideRate":2.20833575400906,"homicideYear":"2023","homicideFemale":0.697076082685898,"homicideMale":3.95496322250403,"unemployment":12.871,"gdpPerCapita":8556.21406956719},
+    {"countryCode":"AUS","countryName":"Australia","homicideRate":0.854406035826682,"homicideYear":"2023","homicideFemale":0.532734329854165,"homicideMale":1.15821388331932,"unemployment":4.09,"gdpPerCapita":64603.9856308464},
+    {"countryCode":"AUT","countryName":"Austria","homicideRate":0.876191031111463,"homicideYear":"2023","homicideFemale":0.970581878934362,"homicideMale":0.778810133877462,"unemployment":5.582,"gdpPerCapita":58268.8787651601},
+    {"countryCode":"AZE","countryName":"Azerbaijan","homicideRate":2.16122820563689,"homicideYear":"2023","homicideFemale":1.38724457121791,"homicideMale":2.96678564795686,"unemployment":5.457,"gdpPerCapita":7283.8499076179},
+    {"countryCode":"BRB","countryName":"Barbados","homicideRate":7.43794627677661,"homicideYear":"2023","homicideFemale":0.680404023909397,"homicideMale":14.774922524,"unemployment":6.524,"gdpPerCapita":26544.8707282621},
+    {"countryCode":"BMU","countryName":"Bermuda","homicideRate":6.18257133141674,"homicideYear":"2023","homicideFemale":null,"homicideMale":12.6264619075427,"unemployment":null,"gdpPerCapita":142855.374713782},
+    {"countryCode":"BOL","countryName":"Bolivia","homicideRate":4.41843313132273,"homicideYear":"2023","homicideFemale":2.53747772749388,"homicideMale":5.8509731072815,"unemployment":2.967,"gdpPerCapita":4421.16609889999},
+    {"countryCode":"BIH","countryName":"Bosnia and Herzegovina","homicideRate":1.22446173133237,"homicideYear":"2023","homicideFemale":0.778253909528582,"homicideMale":1.716548918013,"unemployment":11.037,"gdpPerCapita":9358.78768951134},
+    {"countryCode":"BRA","countryName":"Brazil","homicideRate":19.2752957673079,"homicideYear":"2023","homicideFemale":3.91876469793225,"homicideMale":34.663592481411,"unemployment":5.97,"gdpPerCapita":10310.5488778166},
+    {"countryCode":"BGR","countryName":"Bulgaria","homicideRate":1.08890737415431,"homicideYear":"2023","homicideFemale":0.884004116607557,"homicideMale":1.30737554392903,"unemployment":3.536,"gdpPerCapita":17596.0173663521},
+    {"countryCode":"CAN","countryName":"Canada","homicideRate":1.97968887560784,"homicideYear":"2023","homicideFemale":1.03621553060629,"homicideMale":2.88999932387339,"unemployment":6.907,"gdpPerCapita":54340.3477224733},
+    {"countryCode":"CHL","countryName":"Chile","homicideRate":6.34829073035101,"homicideYear":"2023","homicideFemale":1.3955348850097,"homicideMale":11.3611316342164,"unemployment":8.974,"gdpPerCapita":16709.8893972307},
+    {"countryCode":"COL","countryName":"Colombia","homicideRate":24.9134420347488,"homicideYear":"2023","homicideFemale":3.44117226400817,"homicideMale":46.9468548124845,"unemployment":8.29,"gdpPerCapita":7919.20886825345},
+    {"countryCode":"CRI","countryName":"Costa Rica","homicideRate":17.7454798727379,"homicideYear":"2023","homicideFemale":2.74938893862744,"homicideMale":33.0937701076855,"unemployment":6.843,"gdpPerCapita":18587.1532203482},
+    {"countryCode":"HRV","countryName":"Croatia","homicideRate":0.667347104040825,"homicideYear":"2023","homicideFemale":0.446135020781217,"homicideMale":0.904882479718656,"unemployment":5.002,"gdpPerCapita":24050.4397933135},
+    {"countryCode":"CYP","countryName":"Cyprus","homicideRate":0.81785876397005,"homicideYear":"2023","homicideFemale":0.149841018679181,"homicideMale":1.47579366338475,"unemployment":4.924,"gdpPerCapita":38674.29296875},
+    {"countryCode":"CZE","countryName":"Czechia","homicideRate":0.767827757917044,"homicideYear":"2023","homicideFemale":0.821240790811082,"homicideMale":0.712918505441397,"unemployment":2.825,"gdpPerCapita":31823.3078290564},
+    {"countryCode":"DNK","countryName":"Denmark","homicideRate":0.840599404536194,"homicideYear":"2023","homicideFemale":0.568259687992004,"homicideMale":1.11616712268858,"unemployment":5.529,"gdpPerCapita":71026.4832271897},
+    {"countryCode":"DMA","countryName":"Dominica","homicideRate":27.063396005142,"homicideYear":"2023","homicideFemale":9.03274369589763,"homicideMale":45.0477506156526,"unemployment":null,"gdpPerCapita":10405.2787777582},
+    {"countryCode":"DOM","countryName":"Dominican Republic","homicideRate":10.9166976980638,"homicideYear":"2023","homicideFemale":2.35222538953467,"homicideMale":19.5757145779175,"unemployment":5.092,"gdpPerCapita":10875.6618443092},
+    {"countryCode":"EAS","countryName":"East Asia & Pacific","homicideRate":0.8,"homicideYear":"2023","homicideFemale":0.5,"homicideMale":1.2,"unemployment":3.80585541446833,"gdpPerCapita":13405.735673015},
+    {"countryCode":"ECU","countryName":"Ecuador","homicideRate":45.7228145164847,"homicideYear":"2023","homicideFemale":6.65547622289523,"homicideMale":84.5068804339745,"unemployment":3.308,"gdpPerCapita":6874.705739766},
+    {"countryCode":"EST","countryName":"Estonia","homicideRate":1.53599045052794,"homicideYear":"2023","homicideFemale":0.83587345990315,"homicideMale":2.30988136449312,"unemployment":8.313,"gdpPerCapita":31428.3547816104},
+    {"countryCode":"ECS","countryName":"Europe & Central Asia","homicideRate":2.1,"homicideYear":"2023","homicideFemale":1.1,"homicideMale":3.2,"unemployment":5.35763709810189,"gdpPerCapita":31555.5207890657},
+    {"countryCode":"FJI","countryName":"Fiji","homicideRate":2.0559533103824,"homicideYear":"2023","homicideFemale":2.36308601847933,"homicideMale":1.5262099301759,"unemployment":5.347,"gdpPerCapita":6425.74151715712},
+    {"countryCode":"FIN","countryName":"Finland","homicideRate":0.98193498501344,"homicideYear":"2023","homicideFemale":0.811811934235468,"homicideMale":1.15606226406846,"unemployment":9.461,"gdpPerCapita":53149.7671934051},
+    {"countryCode":"FCS","countryName":"Fragile and conflict affected situations","homicideRate":12.9,"homicideYear":"2023","homicideFemale":4.7,"homicideMale":21.1,"unemployment":5.12087353705196,"gdpPerCapita":1527.95809514037},
+    {"countryCode":"FRA","countryName":"France","homicideRate":1.33506280409367,"homicideYear":"2023","homicideFemale":0.762343491209851,"homicideMale":1.94396133951544,"unemployment":7.542,"gdpPerCapita":46103.0840855884},
+    {"countryCode":"DEU","countryName":"Germany","homicideRate":0.910722780231795,"homicideYear":"2023","homicideFemale":0.873783013300765,"homicideMale":0.94859745614189,"unemployment":3.711,"gdpPerCapita":56103.7323182554},
+    {"countryCode":"GRC","countryName":"Greece","homicideRate":0.839605274224601,"homicideYear":"2023","homicideFemale":0.340798525023984,"homicideMale":1.37063737963965,"unemployment":8.54,"gdpPerCapita":24626.1481858973},
+    {"countryCode":"GRD","countryName":"Grenada","homicideRate":13.6657527694502,"homicideYear":"2023","homicideFemale":1.71426612267288,"homicideMale":25.5332187175515,"unemployment":null,"gdpPerCapita":11705.0902976658},
+    {"countryCode":"GTM","countryName":"Guatemala","homicideRate":23.3657267272051,"homicideYear":"2023","homicideFemale":6.76457754146027,"homicideMale":40.2380150343553,"unemployment":2.604,"gdpPerCapita":6150.02571438505},
+    {"countryCode":"GUY","countryName":"Guyana","homicideRate":19.1201580922439,"homicideYear":"2023","homicideFemale":11.5594391077057,"homicideMale":27.0836387489844,"unemployment":11.962,"gdpPerCapita":29675.2443873316},
+    {"countryCode":"HTI","countryName":"Haiti","homicideRate":41.1518089717388,"homicideYear":"2023","homicideFemale":8.73071042709767,"homicideMale":74.2156502686412,"unemployment":14.944,"gdpPerCapita":2142.62330526788},
+    {"countryCode":"HND","countryName":"Honduras","homicideRate":31.4424316507577,"homicideYear":"2023","homicideFemale":7.66297878717183,"homicideMale":54.779185402168,"unemployment":4.92,"gdpPerCapita":3426.43483328923},
+    {"countryCode":"HKG","countryName":"Hong Kong SAR, China","homicideRate":0.376205815214825,"homicideYear":"2023","homicideFemale":0.31803386571387,"homicideMale":0.447077965479322,"unemployment":2.799,"gdpPerCapita":54074.6928519479},
+    {"countryCode":"HUN","countryName":"Hungary","homicideRate":0.722657964901225,"homicideYear":"2023","homicideFemale":0.615276644257365,"homicideMale":0.839056216658945,"unemployment":4.521,"gdpPerCapita":23292.3263882478},
+    {"countryCode":"IBD","countryName":"IBRD only","homicideRate":4.7,"homicideYear":"2023","homicideFemale":1.7,"homicideMale":7.6,"unemployment":4.97734579110731,"gdpPerCapita":8219.91265703844},
+    {"countryCode":"IDX","countryName":"IDA only","homicideRate":7.7,"homicideYear":"2023","homicideFemale":null,"homicideMale":null,"unemployment":4.42829541893749,"gdpPerCapita":1398.11181264033},
+    {"countryCode":"IDA","countryName":"IDA total","homicideRate":8.3,"homicideYear":"2023","homicideFemale":3.6,"homicideMale":13,"unemployment":4.42787371896187,"gdpPerCapita":1485.92227405633},
+    {"countryCode":"ISL","countryName":"Iceland","homicideRate":1.29013114183057,"homicideYear":"2023","homicideFemale":0.528739643312237,"homicideMale":2.01583945854552,"unemployment":3.625,"gdpPerCapita":86040.5309851288},
+    {"countryCode":"IRL","countryName":"Ireland","homicideRate":0.654270171245596,"homicideYear":"2023","homicideFemale":0.419200527430482,"homicideMale":0.894041504905081,"unemployment":4.632,"gdpPerCapita":112894.953240805},
+    {"countryCode":"ITA","countryName":"Italy","homicideRate":0.568072449338316,"homicideYear":"2023","homicideFemale":0.387686046385748,"homicideMale":0.756990458496562,"unemployment":6.391,"gdpPerCapita":40385.3413957669},
+    {"countryCode":"JAM","countryName":"Jamaica","homicideRate":49.4403451527686,"homicideYear":"2023","homicideFemale":8.22274438971906,"homicideMale":91.5470598871537,"unemployment":3.286,"gdpPerCapita":7753.8006955432},
+    {"countryCode":"JPN","countryName":"Japan","homicideRate":0.229153196964695,"homicideYear":"2023","homicideFemale":0.226162720213581,"homicideMale":0.232290044334532,"unemployment":2.451,"gdpPerCapita":32487.0778047567},
+    {"countryCode":"JOR","countryName":"Jordan","homicideRate":0.987830151085125,"homicideYear":"2023","homicideFemale":0.722548247030214,"homicideMale":1.23660674431766,"unemployment":16.535,"gdpPerCapita":4618.09592498567},
+    {"countryCode":"KOR","countryName":"Korea, Rep.","homicideRate":0.477306316584835,"homicideYear":"2023","homicideFemale":0.463018696694973,"homicideMale":0.491640961651269,"unemployment":2.683,"gdpPerCapita":36238.639908315},
+    {"countryCode":"LCN","countryName":"Latin America & Caribbean","homicideRate":19.7,"homicideYear":"2023","homicideFemale":4,"homicideMale":36,"unemployment":5.45906708114628,"gdpPerCapita":10737.6463538652},
+    {"countryCode":"LVA","countryName":"Latvia","homicideRate":2.49681788529087,"homicideYear":"2023","homicideFemale":2.8698933834608,"homicideMale":2.06444391049259,"unemployment":6.568,"gdpPerCapita":23409.0845154775},
+    {"countryCode":"LDC","countryName":"Least developed countries: UN classification","homicideRate":7.8,"homicideYear":"2023","homicideFemale":null,"homicideMale":null,"unemployment":4.66480928166506,"gdpPerCapita":1293.40100322932},
+    {"countryCode":"LTU","countryName":"Lithuania","homicideRate":2.62779952622526,"homicideYear":"2023","homicideFemale":1.79010014947336,"homicideMale":3.56664252990871,"unemployment":6.731,"gdpPerCapita":29384.0189598663},
+    {"countryCode":"MAC","countryName":"Macao SAR, China","homicideRate":0.560293537784445,"homicideYear":"2023","homicideFemale":0.52002620932095,"homicideMale":0.60732033566595,"unemployment":2.347,"gdpPerCapita":72004.7437020733},
+    {"countryCode":"MYS","countryName":"Malaysia","homicideRate":0.734492430713877,"homicideYear":"2023","homicideFemale":null,"homicideMale":null,"unemployment":3.764,"gdpPerCapita":11874.4273684245},
+    {"countryCode":"MLT","countryName":"Malta","homicideRate":0.562898250512237,"homicideYear":"2023","homicideFemale":0.780066188616104,"homicideMale":0.361575383947861,"unemployment":2.896,"gdpPerCapita":43898.5781808597},
+    {"countryCode":"MEX","countryName":"Mexico","homicideRate":24.8589948436701,"homicideYear":"2023","homicideFemale":5.59616374668476,"homicideMale":44.8827845074188,"unemployment":2.673,"gdpPerCapita":14185.7812248529},
+    {"countryCode":"MEA","countryName":"Middle East, North Africa, Afghanistan & Pakistan","homicideRate":3.9,"homicideYear":"2023","homicideFemale":2.1,"homicideMale":5.5,"unemployment":7.79483882954434,"gdpPerCapita":6265.44445247452},
+    {"countryCode":"MDA","countryName":"Moldova","homicideRate":2.54314378217647,"homicideYear":"2023","homicideFemale":1.26853227493444,"homicideMale":4.03793247939326,"unemployment":1.505,"gdpPerCapita":7576.19589413326},
+    {"countryCode":"MNG","countryName":"Mongolia","homicideRate":5.91503475082916,"homicideYear":"2023","homicideFemale":1.80266934624742,"homicideMale":10.0452004820528,"unemployment":5.233,"gdpPerCapita":6750.6301157724},
+    {"countryCode":"MNE","countryName":"Montenegro","homicideRate":0.789201202111271,"homicideYear":"2023","homicideFemale":0.30424405240908,"homicideMale":1.31204109312704,"unemployment":13.572,"gdpPerCapita":13263.3281277699},
+    {"countryCode":"MAR","countryName":"Morocco","homicideRate":1.70500474577332,"homicideYear":"2023","homicideFemale":0.492260896241757,"homicideMale":2.89645892651713,"unemployment":9,"gdpPerCapita":4153.1943359375},
+    {"countryCode":"MMR","countryName":"Myanmar","homicideRate":2.57510107248619,"homicideYear":"2023","homicideFemale":0.912517465694679,"homicideMale":4.251335465592,"unemployment":3.047,"gdpPerCapita":1359.05001560107},
+    {"countryCode":"NLD","countryName":"Netherlands","homicideRate":0.690893081283378,"homicideYear":"2023","homicideFemale":0.450239280214542,"homicideMale":0.934760868973734,"unemployment":3.874,"gdpPerCapita":67520.4218956281},
+    {"countryCode":"NGA","countryName":"Nigeria","homicideRate":15.7466808233499,"homicideYear":"2023","homicideFemale":6.52667751032334,"homicideMale":24.3987054528976,"unemployment":3.064,"gdpPerCapita":1084.16041805436},
+    {"countryCode":"NAC","countryName":"North America","homicideRate":5.4,"homicideYear":"2023","homicideFemale":2.4,"homicideMale":8.3,"unemployment":4.51095574626817,"gdpPerCapita":81275.8436781762},
+    {"countryCode":"MKD","countryName":"North Macedonia","homicideRate":1.52854990019388,"homicideYear":"2023","homicideFemale":0.956513190582596,"homicideMale":2.13271312539006,"unemployment":12.256,"gdpPerCapita":9291.85661671864},
+    {"countryCode":"NOR","countryName":"Norway","homicideRate":0.724747049690651,"homicideYear":"2023","homicideFemale":0.657355349868255,"homicideMale":0.791104532957055,"unemployment":4.637,"gdpPerCapita":86785.4334489176},
+    {"countryCode":"OMN","countryName":"Oman","homicideRate":0.138633928990513,"homicideYear":"2023","homicideFemale":0.104450723673783,"homicideMale":0.159515557632094,"unemployment":3.251,"gdpPerCapita":20285.2272897377},
+    {"countryCode":"PAK","countryName":"Pakistan","homicideRate":4.33487075793336,"homicideYear":"2023","homicideFemale":null,"homicideMale":null,"unemployment":5.42,"gdpPerCapita":1478.77277977996},
+    {"countryCode":"PAN","countryName":"Panama","homicideRate":11.7072934419645,"homicideYear":"2023","homicideFemale":1.70488717123999,"homicideMale":21.7052768712112,"unemployment":8.36,"gdpPerCapita":19161.2188501596},
+    {"countryCode":"PRY","countryName":"Paraguay","homicideRate":6.7795163925492,"homicideYear":"2023","homicideFemale":2.0810446727015,"homicideMale":11.4497211570453,"unemployment":4.803,"gdpPerCapita":6416.09708970845},
+    {"countryCode":"PHL","countryName":"Philippines","homicideRate":4.34759149828352,"homicideYear":"2023","homicideFemale":1.17053756260248,"homicideMale":7.53958890517998,"unemployment":2.235,"gdpPerCapita":3984.8315387656},
+    {"countryCode":"POL","countryName":"Poland","homicideRate":0.802314721828908,"homicideYear":"2023","homicideFemale":0.610667001031877,"homicideMale":0.995491620742074,"unemployment":2.976,"gdpPerCapita":25103.565661423},
+    {"countryCode":"PRI","countryName":"Puerto Rico (US)","homicideRate":14.5896581532053,"homicideYear":"2023","homicideFemale":2.39144027698711,"homicideMale":27.6909571349875,"unemployment":5.991,"gdpPerCapita":39343.7154660139},
+    {"countryCode":"ROU","countryName":"Romania","homicideRate":1.10887485110282,"homicideYear":"2023","homicideFemale":0.537622328733433,"homicideMale":1.71701498133367,"unemployment":5.992,"gdpPerCapita":20080.2096215595},
+    {"countryCode":"SRB","countryName":"Serbia","homicideRate":1.31400205013848,"homicideYear":"2023","homicideFemale":0.646697218892669,"homicideMale":2.05181262101031,"unemployment":7.123,"gdpPerCapita":13679.2065983557},
+    {"countryCode":"SGP","countryName":"Singapore","homicideRate":0.0690954942050905,"homicideYear":"2023","homicideFemale":0.0715125603767139,"homicideMale":0.0668364758730348,"unemployment":2.818,"gdpPerCapita":90674.066632628},
+    {"countryCode":"SVK","countryName":"Slovak Republic","homicideRate":1.12358440823663,"homicideYear":"2023","homicideFemale":0.743668196498385,"homicideMale":1.18773022712186,"unemployment":5.359,"gdpPerCapita":25992.6748502048},
+    {"countryCode":"SVN","countryName":"Slovenia","homicideRate":0.566466326409227,"homicideYear":"2023","homicideFemale":0.284452940105589,"homicideMale":0.846071408426871,"unemployment":3.175,"gdpPerCapita":34301.0318686594},
+    {"countryCode":"SAS","countryName":"South Asia","homicideRate":2.8,"homicideYear":"2023","homicideFemale":2.3,"homicideMale":3.2,"unemployment":4.24316978447462,"gdpPerCapita":2690.07883749003},
+    {"countryCode":"ESP","countryName":"Spain","homicideRate":0.690855954769765,"homicideYear":"2023","homicideFemale":0.455157624775927,"homicideMale":0.935198263200796,"unemployment":10.376,"gdpPerCapita":35326.7683069278},
+    {"countryCode":"KNA","countryName":"St. Kitts and Nevis","homicideRate":64.1601437187219,"homicideYear":"2023","homicideFemale":8.2135523613963,"homicideMale":124.955373081042,"unemployment":null,"gdpPerCapita":23960.6534357084},
+    {"countryCode":"LCA","countryName":"St. Lucia","homicideRate":39.0440891432332,"homicideYear":"2023","homicideFemale":9.92440908414245,"homicideMale":68.8495355478053,"unemployment":9.452,"gdpPerCapita":14181.6303351598},
+    {"countryCode":"VCT","countryName":"St. Vincent and the Grenadines","homicideRate":51.3212761232698,"homicideYear":"2023","homicideFemale":8.05509686253977,"homicideMale":92.907121911564,"unemployment":18.003,"gdpPerCapita":11501.2265187188},
+    {"countryCode":"SSF","countryName":"Sub-Saharan Africa","homicideRate":12.2,"homicideYear":"2023","homicideFemale":4.6,"homicideMale":19.9,"unemployment":5.65798225644767,"gdpPerCapita":1532.92763550207},
+    {"countryCode":"SUR","countryName":"Suriname","homicideRate":6.51946457704576,"homicideYear":"2023","homicideFemale":2.22549334418526,"homicideMale":10.816003868312,"unemployment":7.834,"gdpPerCapita":6961.78955961526},
+    {"countryCode":"SWE","countryName":"Sweden","homicideRate":1.14675703743944,"homicideYear":"2023","homicideFemale":0.630015664480385,"homicideMale":1.65614980176075,"unemployment":8.694,"gdpPerCapita":57117.4877440616},
+    {"countryCode":"CHE","countryName":"Switzerland","homicideRate":0.597481940544685,"homicideYear":"2023","homicideFemale":0.627051985632895,"homicideMale":0.567508353439208,"unemployment":4.873,"gdpPerCapita":103998.186685604},
+    {"countryCode":"TUR","countryName":"Turkiye","homicideRate":3.22789482308636,"homicideYear":"2023","homicideFemale":1.67761587576653,"homicideMale":4.78227966200068,"unemployment":8.52,"gdpPerCapita":15892.7157287241},
+    {"countryCode":"UGA","countryName":"Uganda","homicideRate":8.97308867739149,"homicideYear":"2023","homicideFemale":3.00399580353607,"homicideMale":15.0439758546053,"unemployment":2.746,"gdpPerCapita":1077.91278452817},
+    {"countryCode":"USA","countryName":"United States","homicideRate":5.76340794073065,"homicideYear":"2023","homicideFemale":2.55078416556168,"homicideMale":8.94438578556032,"unemployment":4.198,"gdpPerCapita":84534.0407841548},
+    {"countryCode":"URY","countryName":"Uruguay","homicideRate":11.2453054170348,"homicideYear":"2023","homicideFemale":3.20903940557129,"homicideMale":19.7807682241739,"unemployment":7.516,"gdpPerCapita":23906.5133029408},
+    {"countryCode":"WLD","countryName":"World","homicideRate":5.2,"homicideYear":"2023","homicideFemale":2.1,"homicideMale":8.3,"unemployment":4.79097241077406,"gdpPerCapita":13631.2043097215}
+];
+
+// ===================== YEREL SİMÜLASYON VERİLERİ =====================
+const historicalData = [
+    { year: 2016, unemployment: 10.9, inflation: 8.53, gini: 0.404, crimeCount: 2721, eduBudget: 4.3, rehabPart: 42431, recidivism: 21.4, parole: 325410, catchRate: 94.2, prisonPop: 200727, sentenceDuration: 2.8 },
+    { year: 2017, unemployment: 10.9, inflation: 11.92, gini: 0.405, crimeCount: 3494, eduBudget: 4.3, rehabPart: 48922, recidivism: 22.1, parole: 352817, catchRate: 93.8, prisonPop: 235888, sentenceDuration: 2.95 },
+    { year: 2018, unemployment: 11.0, inflation: 20.30, gini: 0.408, crimeCount: 3679, eduBudget: 4.3, rehabPart: 55104, recidivism: 23.5, parole: 380224, catchRate: 95.1, prisonPop: 264842, sentenceDuration: 3.1 },
+    { year: 2019, unemployment: 13.4, inflation: 11.84, gini: 0.395, crimeCount: 3623, eduBudget: 4.4, rehabPart: 62337, recidivism: 24.8, parole: 415168, catchRate: 96.3, prisonPop: 291546, sentenceDuration: 2.75 },
+    { year: 2020, unemployment: 13.2, inflation: 14.60, gini: 0.410, crimeCount: 3682, eduBudget: 4.2, rehabPart: 31450, recidivism: 26.2, parole: 450112, catchRate: 96.8, prisonPop: 266831, sentenceDuration: 2.4 },
+    { year: 2021, unemployment: 11.2, inflation: 36.08, gini: 0.401, crimeCount: 3801, eduBudget: 3.8, rehabPart: 35802, recidivism: 27.5, parole: 481206, catchRate: 97.1, prisonPop: 297019, sentenceDuration: 2.3 },
+    { year: 2022, unemployment: 10.4, inflation: 64.27, gini: 0.415, crimeCount: 3984, eduBudget: 3.5, rehabPart: 78411, recidivism: 29.1, parole: 512300, catchRate: 97.4, prisonPop: 341497, sentenceDuration: 2.2 },
+    { year: 2023, unemployment: 9.4, inflation: 64.77, gini: 0.433, crimeCount: 3773, eduBudget: 3.4, rehabPart: 92155, recidivism: 30.4, parole: 546375, catchRate: 97.9, prisonPop: 307668, sentenceDuration: 2.05 },
+    { year: 2024, unemployment: 8.7, inflation: 44.38, gini: 0.413, crimeCount: 3801, eduBudget: 3.6, rehabPart: 104600, recidivism: 31.2, parole: 580450, catchRate: 98.2, prisonPop: 329151, sentenceDuration: 1.9 },
+    { year: 2025, unemployment: 7.7, inflation: 30.89, gini: 0.410, crimeCount: 3422, eduBudget: 3.5, rehabPart: 112300, recidivism: 32.5, parole: 597725, catchRate: 98.5, prisonPop: 352410, sentenceDuration: 1.85 },
+    { year: 2026, unemployment: 8.1, inflation: 32.37, gini: 0.410, crimeCount: 3422, eduBudget: 3.5, rehabPart: 118000, recidivism: 33.1, parole: 615000, catchRate: 98.3, prisonPop: 362422, sentenceDuration: 1.8 }
+];
+
+let inputs = { unemployment: 8.1, inflation: 32.4, gini: 0.410, catchRate: 98.3, sentenceDuration: 1.8, eduBudget: 3.5 };
+let outputs = { crimeCount: 3422, recidivism: 33.1, prisonPop: 362422, parole: 615000, rehabPart: 118000 };
+let simHistory = [];
+let currentSimYear = 2026;
+let crimeChart, prisonChart;
+let scatterChartObj, victimChartObj, topCountriesChartObj;
+let selectedCountryCode = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('tab-local').addEventListener('click', () => switchTab('local'));
+    document.getElementById('tab-global').addEventListener('click', () => switchTab('global'));
+    document.getElementById('toggleFullscreen').addEventListener('click', toggleFullscreen);
+    setupSliders();
+    initLocalCharts();
+    document.getElementById('runSimulationBtn').addEventListener('click', advanceSimulation);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+    populateCountryDropdown();
+    initGlobalCharts();
+});
+
+function switchTab(tab) {
+    if (tab === 'local') {
+        document.getElementById('tab-local').classList.add('active');
+        document.getElementById('tab-global').classList.remove('active');
+        document.getElementById('view-local').style.display = 'flex';
+        document.getElementById('view-global').style.display = 'none';
+    } else {
+        document.getElementById('tab-global').classList.add('active');
+        document.getElementById('tab-local').classList.remove('active');
+        document.getElementById('view-global').style.display = 'flex';
+        document.getElementById('view-local').style.display = 'none';
+    }
+}
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+    else document.exitFullscreen();
+}
+
+function setupSliders() {
+    Object.keys(inputs).forEach(key => {
+        const el = document.getElementById(key);
+        const valEl = document.getElementById(key + '-val');
+        if (el && valEl) {
+            el.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                valEl.innerText = key === 'gini' ? val.toFixed(3) : val.toFixed(1);
+                inputs[key] = val;
+                calculateProjection();
+            });
+        }
+    });
+}
+
+function calculateProjection() {
+    const base = historicalData[historicalData.length - 1];
+    let crimeDelta = (inputs.unemployment - base.unemployment) * 50 + (inputs.inflation - base.inflation) * 8 + (inputs.gini - base.gini) * 2000 - (inputs.catchRate - base.catchRate) * 30 - (inputs.sentenceDuration - base.sentenceDuration) * 150;
+    outputs.crimeCount = Math.max(1000, Math.round(base.crimeCount + crimeDelta));
+    let recDelta = (inputs.unemployment - base.unemployment) * 0.4 - (inputs.sentenceDuration - base.sentenceDuration) * 2.0 - (inputs.eduBudget - base.eduBudget) * 1.5;
+    outputs.recidivism = Math.max(10, Math.min(85, base.recidivism + recDelta));
+    outputs.prisonPop = Math.round(outputs.crimeCount * 105 * (inputs.sentenceDuration / 1.8));
+    outputs.parole = Math.round(outputs.crimeCount * 180 * (1.8 / inputs.sentenceDuration));
+    outputs.rehabPart = Math.round(outputs.prisonPop * 0.325 * (inputs.eduBudget / 3.5));
+    updateDashboard(base);
+}
+
+function updateDashboard(base) {
+    document.getElementById('outCrimeCount').innerText = outputs.crimeCount.toLocaleString('tr-TR');
+    document.getElementById('outRecidivism').innerText = '%' + outputs.recidivism.toFixed(1);
+    document.getElementById('outPrisonPop').innerText = outputs.prisonPop.toLocaleString('tr-TR');
+    document.getElementById('outParole').innerText = outputs.parole.toLocaleString('tr-TR');
+    document.getElementById('outRehab').innerText = outputs.rehabPart.toLocaleString('tr-TR');
+    setTrend('trendCrimeCount', outputs.crimeCount - (simHistory.length > 0 ? simHistory[simHistory.length-1].crimeCount : base.crimeCount));
+    setTrend('trendRecidivism', outputs.recidivism - (simHistory.length > 0 ? simHistory[simHistory.length-1].recidivism : base.recidivism), true);
+    setTrend('trendPrisonPop', outputs.prisonPop - (simHistory.length > 0 ? simHistory[simHistory.length-1].prisonPop : base.prisonPop));
+    setTrend('trendParole', outputs.parole - (simHistory.length > 0 ? simHistory[simHistory.length-1].parole : base.parole));
+    setTrend('trendRehab', outputs.rehabPart - (simHistory.length > 0 ? simHistory[simHistory.length-1].rehabPart : base.rehabPart));
+}
+
+function setTrend(elementId, diff, isPercentage = false) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    if (diff > 0) {
+        el.className = 'stat-trend trend-up';
+        el.innerHTML = '<i class="fa-solid fa-arrow-up"></i> +' + (isPercentage ? diff.toFixed(1) : Math.round(diff).toLocaleString('tr-TR'));
+        if (elementId === 'trendRehab' || elementId === 'trendParole') el.className = 'stat-trend trend-down';
+    } else if (diff < 0) {
+        el.className = 'stat-trend trend-down';
+        el.innerHTML = '<i class="fa-solid fa-arrow-down"></i> ' + (isPercentage ? diff.toFixed(1) : Math.round(diff).toLocaleString('tr-TR'));
+        if (elementId === 'trendRehab' || elementId === 'trendParole') el.className = 'stat-trend trend-up';
+    } else {
+        el.className = 'stat-trend';
+        el.innerHTML = '<i class="fa-solid fa-minus"></i> 0';
+    }
+}
+
+function advanceSimulation() {
+    currentSimYear++;
+    simHistory.push({ year: currentSimYear, crimeCount: outputs.crimeCount, prisonPop: outputs.prisonPop, recidivism: outputs.recidivism, parole: outputs.parole, rehabPart: outputs.rehabPart });
+    updateLocalCharts();
+}
+
+function initLocalCharts() {
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    crimeChart = new Chart(document.getElementById('crimeChart').getContext('2d'), { type: 'line', data: { labels: [], datasets: [] }, options: getChartOptions('Suç Sayısı') });
+    prisonChart = new Chart(document.getElementById('prisonChart').getContext('2d'), { type: 'line', data: { labels: [], datasets: [] }, options: getChartOptions('Kişi Sayısı') });
+    updateLocalCharts();
+}
+
+function getChartOptions(yLabel) {
+    return { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: yLabel } }, x: { grid: { display: false } } } };
+}
+
+function updateLocalCharts() {
+    const labels = [], hCrime = [], sCrime = [], hPrison = [], sPrison = [], hParole = [], sParole = [];
+    historicalData.forEach(d => { labels.push(d.year); hCrime.push(d.crimeCount); sCrime.push(null); hPrison.push(d.prisonPop); sPrison.push(null); hParole.push(d.parole); sParole.push(null); });
+    const last = historicalData.length - 1;
+    sCrime[last] = hCrime[last]; sPrison[last] = hPrison[last]; sParole[last] = hParole[last];
+    simHistory.forEach(d => { labels.push(d.year); hCrime.push(null); hPrison.push(null); hParole.push(null); sCrime.push(d.crimeCount); sPrison.push(d.prisonPop); sParole.push(d.parole); });
+    crimeChart.data.labels = labels;
+    crimeChart.data.datasets = [createDataset('Tarihsel (Suç)', hCrime, '#00f0ff', true), createDataset('Projeksiyon (Suç)', sCrime, '#a855f7', false)];
+    crimeChart.update();
+    prisonChart.data.labels = labels;
+    prisonChart.data.datasets = [createDataset('Tarihsel Cezaevi', hPrison, '#00f0ff', true), createDataset('Projeksiyon Cezaevi', sPrison, '#a855f7', false), createDataset('Tarihsel Denetimli', hParole, '#94a3b8', true, [5,5]), createDataset('Projeksiyon Denetimli', sParole, '#ff3366', false, [5,5])];
+    prisonChart.update();
+}
+
+function createDataset(label, data, color, isDashed, borderDash = [5,5]) {
+    return { label, data, borderColor: color, backgroundColor: 'transparent', borderWidth: isDashed ? 2 : 3, borderDash: isDashed ? borderDash : [], tension: 0.4, fill: false, pointBackgroundColor: color, pointRadius: isDashed ? 0 : 4 };
+}
+
+function populateCountryDropdown() {
+    const select = document.getElementById('countrySelect');
+    globalData.forEach(c => { const opt = document.createElement('option'); opt.value = c.countryCode; opt.textContent = c.countryName; select.appendChild(opt); });
+    select.addEventListener('change', (e) => { selectedCountryCode = e.target.value === 'none' ? null : e.target.value; updateGlobalView(); });
+}
+
+function updateGlobalView() {
+    if (selectedCountryCode) {
+        document.getElementById('countryDetails').style.display = 'block';
+        const country = globalData.find(c => c.countryCode === selectedCountryCode);
+        if (country) {
+            document.getElementById('detHomicideRate').innerText = country.homicideRate ? parseFloat(country.homicideRate).toFixed(1) : 'Veri Yok';
+            document.getElementById('detGdp').innerText = country.gdpPerCapita ? '$' + Math.round(country.gdpPerCapita).toLocaleString('tr-TR') : 'Veri Yok';
+            document.getElementById('detUnemployment').innerText = country.unemployment ? '%' + parseFloat(country.unemployment).toFixed(1) : 'Veri Yok';
+            document.getElementById('detYear').innerText = country.homicideYear || 'Bilinmiyor';
+            if (country.homicideMale && country.homicideFemale) {
+                document.getElementById('genderPanel').style.display = 'block';
+                const total = country.homicideMale + country.homicideFemale;
+                victimChartObj.data.datasets[0].data = [(country.homicideMale / total) * 100, (country.homicideFemale / total) * 100];
+                victimChartObj.update();
+            } else {
+                document.getElementById('genderPanel').style.display = 'none';
+            }
+        }
+    } else {
+        document.getElementById('countryDetails').style.display = 'none';
+        document.getElementById('genderPanel').style.display = 'none';
+    }
+    scatterChartObj.data.datasets[0].pointBackgroundColor = globalData.map(c => (c.countryCode === selectedCountryCode) ? '#00f0ff' : 'rgba(148,163,184,0.2)');
+    scatterChartObj.data.datasets[0].pointBorderColor = globalData.map(c => (c.countryCode === selectedCountryCode) ? '#fff' : 'transparent');
+    scatterChartObj.data.datasets[0].pointRadius = globalData.map(c => (c.countryCode === selectedCountryCode) ? 8 : 4);
+    scatterChartObj.update();
+    topCountriesChartObj.data.datasets[0].backgroundColor = topCountriesChartObj.data.labels.map(label => { const c = globalData.find(x => x.countryName === label); return (c && c.countryCode === selectedCountryCode) ? '#00f0ff' : 'rgba(255,51,102,0.5)'; });
+    topCountriesChartObj.update();
+}
+
+function initGlobalCharts() {
+    const topData = [...globalData].filter(c => c.homicideRate != null).sort((a, b) => b.homicideRate - a.homicideRate).slice(0, 15);
+    topCountriesChartObj = new Chart(document.getElementById('topCountriesChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: topData.map(c => c.countryName), datasets: [{ label: 'Cinayet Oranı (100.000 Kişide)', data: topData.map(c => c.homicideRate), backgroundColor: 'rgba(255,51,102,0.5)', borderColor: '#ff3366', borderWidth: 1, borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }, onClick: (e, elements) => { if (elements.length > 0) { const country = globalData.find(c => c.countryName === topCountriesChartObj.data.labels[elements[0].index]); if (country) { document.getElementById('countrySelect').value = country.countryCode; selectedCountryCode = country.countryCode; updateGlobalView(); } } } }
+    });
+
+    const scatterDataArray = globalData.filter(c => c.gdpPerCapita != null && c.homicideRate != null).map(c => ({ x: c.gdpPerCapita, y: c.homicideRate, country: c.countryName, code: c.countryCode }));
+    scatterChartObj = new Chart(document.getElementById('scatterChart').getContext('2d'), {
+        type: 'scatter',
+        data: { datasets: [{ label: 'Ülkeler', data: scatterDataArray, backgroundColor: 'rgba(148,163,184,0.2)', borderColor: 'transparent', pointRadius: 4, pointHoverRadius: 7 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw.country + ': GDP $' + Math.round(ctx.raw.x).toLocaleString('tr-TR') + ' | Cinayet: ' + ctx.raw.y.toFixed(1) } } }, scales: { x: { type: 'logarithmic', title: { display: true, text: 'Milli Gelir (GDP) - Logaritmik' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { title: { display: true, text: 'Cinayet Oranı (100b)' }, grid: { color: 'rgba(255,255,255,0.05)' } } }, onClick: (e, elements) => { if (elements.length > 0) { const d = scatterChartObj.data.datasets[0].data[elements[0].index]; document.getElementById('countrySelect').value = d.code; selectedCountryCode = d.code; updateGlobalView(); } } }
+    });
+
+    victimChartObj = new Chart(document.getElementById('victimChart').getContext('2d'), {
+        type: 'doughnut',
+        data: { labels: ['Erkek Kurban (%)', 'Kadın Kurban (%)'], datasets: [{ data: [50, 50], backgroundColor: ['#00f0ff', '#ff3366'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: true, position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } }, tooltip: { callbacks: { label: ctx => ctx.label + ': ' + Math.round(ctx.parsed) + '%' } } } }
+    });
+}
+
+function exportCSV() {
+    const headers = ['Yil', 'Issizlik', 'Enflasyon', 'Gini', 'Suc_Sayisi', 'Tekerrur_Orani', 'Cezaevi_Mevcudu', 'Denetimli_Serbestlik', 'Rehabilitasyon', 'Yakalanma_Orani', 'Egitim_Butcesi', 'Ceza_Suresi'];
+    const rows = [headers.join(',')];
+    historicalData.forEach(d => {
+        rows.push([d.year, d.unemployment, d.inflation, d.gini, d.crimeCount, d.recidivism, d.prisonPop, d.parole, d.rehabPart, d.catchRate, d.eduBudget, d.sentenceDuration].join(','));
+    });
+    simHistory.forEach(d => {
+        rows.push([d.year, inputs.unemployment, inputs.inflation, inputs.gini, d.crimeCount, d.recidivism.toFixed(1), d.prisonPop, d.parole, d.rehabPart, inputs.catchRate, inputs.eduBudget, inputs.sentenceDuration].join(','));
+    });
+    if (simHistory.length === 0 || simHistory[simHistory.length - 1].year < currentSimYear + 1) {
+        rows.push(['Projeksiyon', inputs.unemployment, inputs.inflation, inputs.gini, outputs.crimeCount, outputs.recidivism.toFixed(1), outputs.prisonPop, outputs.parole, outputs.rehabPart, inputs.catchRate, inputs.eduBudget, inputs.sentenceDuration].join(','));
+    }
+    const csvContent = '\uFEFF' + rows.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kriminoloji_simulasyon_verileri.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>

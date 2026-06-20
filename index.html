@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suç Dinamikleri Simülasyonu & UNODC</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Kütüphaneler -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Fontlar & İkonlar -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- UNODC Dataset -->
+    <script src="global_data.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-title">
+                <h1><i class="fa-solid fa-satellite-dish"></i> Kriminoloji Analiz Ağı</h1>
+                <div class="tabs">
+                    <button id="tab-local" class="tab-btn active"><i class="fa-solid fa-flag"></i> Yerel Projeksiyon</button>
+                    <button id="tab-global" class="tab-btn"><i class="fa-solid fa-globe"></i> Küresel Analiz (UNODC)</button>
+                </div>
+            </div>
+            <div class="header-controls">
+                <button id="toggleFullscreen" class="btn-icon"><i class="fa-solid fa-expand"></i> Tam Ekran</button>
+            </div>
+        </header>
+
+        <!-- YEREL SİMÜLASYON SEKMESİ -->
+        <main class="app-main" id="view-local">
+            <aside class="sidebar">
+                <h2><i class="fa-solid fa-sliders"></i> Bağımsız Değişkenler</h2>
+                <p class="sidebar-desc">Simülasyon yılı (2027 ve sonrası) için parametreleri ayarlayarak sonuçları gözlemleyin.</p>
+                
+                <div class="control-group">
+                    <h3>Ekonomik Veriler</h3>
+                    <div class="slider-container">
+                        <label for="unemployment">İşsizlik Oranı: <span id="unemployment-val">8.1</span>%</label>
+                        <input type="range" id="unemployment" min="5" max="25" step="0.1" value="8.1">
+                    </div>
+                    <div class="slider-container">
+                        <label for="inflation">Enflasyon (TÜFE): <span id="inflation-val">32.4</span>%</label>
+                        <input type="range" id="inflation" min="5" max="100" step="0.1" value="32.4">
+                    </div>
+                    <div class="slider-container">
+                        <label for="gini">Gini Katsayısı: <span id="gini-val">0.410</span></label>
+                        <input type="range" id="gini" min="0.300" max="0.500" step="0.001" value="0.410">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Adalet ve İnfaz Verileri</h3>
+                    <div class="slider-container">
+                        <label for="catchRate">Yakalanma Olasılığı: <span id="catchRate-val">98.3</span>%</label>
+                        <input type="range" id="catchRate" min="85" max="100" step="0.1" value="98.3">
+                    </div>
+                    <div class="slider-container">
+                        <label for="sentenceDuration">Ort. Fiili Ceza: <span id="sentenceDuration-val">1.8</span> Yıl</label>
+                        <input type="range" id="sentenceDuration" min="1.0" max="5.0" step="0.1" value="1.8">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Sosyal Yatırım</h3>
+                    <div class="slider-container">
+                        <label for="eduBudget">Eğitim Bütçesi (% GSYH): <span id="eduBudget-val">3.5</span>%</label>
+                        <input type="range" id="eduBudget" min="2.0" max="6.0" step="0.1" value="3.5">
+                    </div>
+                </div>
+                
+                <button id="runSimulationBtn" class="btn-action full-width"><i class="fa-solid fa-forward-step"></i> Simülasyonu İlerlet</button>
+                <button id="exportCsvBtn" class="btn-action full-width" style="margin-top: 10px; background: linear-gradient(45deg, rgba(0, 255, 157, 0.15), rgba(6, 182, 212, 0.15)); border-color: var(--accent-green);"><i class="fa-solid fa-file-csv"></i> Verileri Disa Aktar (CSV)</button>
+            </aside>
+
+            <section class="dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h4>Toplam Suç Sayısı</h4>
+                        <div class="stat-value" id="outCrimeCount">3.422</div>
+                        <div class="stat-trend" id="trendCrimeCount">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Tekrar Suç İşleme</h4>
+                        <div class="stat-value" id="outRecidivism">%33.1</div>
+                        <div class="stat-trend" id="trendRecidivism">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Cezaevi Mevcudu</h4>
+                        <div class="stat-value" id="outPrisonPop">362.422</div>
+                        <div class="stat-trend" id="trendPrisonPop">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Denetimli Serbestlik</h4>
+                        <div class="stat-value" id="outParole">615.000</div>
+                        <div class="stat-trend" id="trendParole">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Rehabilitasyon</h4>
+                        <div class="stat-value" id="outRehab">118.000</div>
+                        <div class="stat-trend" id="trendRehab">-</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="panel chart-panel">
+                        <h3><i class="fa-solid fa-chart-area"></i> Tarihsel ve Simülasyon: Suç Sayısı</h3>
+                        <div class="canvas-wrapper"><canvas id="crimeChart"></canvas></div>
+                    </div>
+                    <div class="panel chart-panel">
+                        <h3><i class="fa-solid fa-chart-line"></i> Tarihsel ve Simülasyon: Cezaevi Mevcudu</h3>
+                        <div class="canvas-wrapper"><canvas id="prisonChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- UNODC KÜRESEL KARŞILAŞTIRMA SEKMESİ -->
+        <main class="app-main" id="view-global" style="display: none;">
+            <aside class="sidebar" style="width: 380px;">
+                <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Ülke İncelemesi</h2>
+                <p class="sidebar-desc">Listeden bir ülke seçerek küresel suç ve ekonomi istatistiklerini görüntüleyin.</p>
+                
+                <div class="control-group">
+                    <h3>Odak Ülke</h3>
+                    <select id="countrySelect" class="modern-select">
+                        <option value="none">Küresel Görünüm (Seçim Yok)</option>
+                    </select>
+                </div>
+
+                <div id="countryDetails" class="country-details" style="display: none;">
+                    <div class="detail-row">
+                        <span><i class="fa-solid fa-skull text-neon-red"></i> Cinayet (100b kişide)</span>
+                        <strong id="detHomicideRate">-</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span><i class="fa-solid fa-sack-dollar text-neon-green"></i> Milli Gelir (GDP)</span>
+                        <strong id="detGdp">-</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span><i class="fa-solid fa-users text-neon-cyan"></i> İşsizlik Oranı</span>
+                        <strong id="detUnemployment">-</strong>
+                    </div>
+                    <div class="detail-row" style="margin-top: 10px; font-size: 0.8rem; border:none;">
+                        <span style="color: var(--text-secondary);">Veri Yılı: <span id="detYear" style="color:var(--text-primary);">-</span></span>
+                    </div>
+                </div>
+
+                <div id="genderPanel" class="panel chart-panel gender-panel" style="margin-top: 15px; padding: 15px; display: none;">
+                    <h3 style="font-size: 0.85rem; margin-bottom: 10px;"><i class="fa-solid fa-venus-mars"></i> Kurbanların Cinsiyet Dağılımı</h3>
+                    <div class="canvas-wrapper" style="height: 180px; width: 100%;">
+                        <canvas id="victimChart"></canvas>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); text-align: center; margin-top: 10px;">
+                        Veriler seçilen ülkenin UNODC veritabanındaki resmi kayıtlarına dayanmaktadır.
+                    </p>
+                </div>
+            </aside>
+
+            <section class="dashboard">
+                <div class="panel chart-panel" style="flex: 1.5; padding: 20px;">
+                    <h3><i class="fa-solid fa-chart-bar"></i> En Yüksek Cinayet Oranına Sahip Ülkeler (100.000 Kişide)</h3>
+                    <div class="canvas-wrapper">
+                        <canvas id="topCountriesChart"></canvas>
+                    </div>
+                </div>
+                <div class="panel chart-panel" style="flex: 1;">
+                    <h3><i class="fa-solid fa-diagram-project"></i> Analiz: Gelir (GDP) vs Cinayet Oranı</h3>
+                    <div class="canvas-wrapper">
+                        <canvas id="scatterChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
